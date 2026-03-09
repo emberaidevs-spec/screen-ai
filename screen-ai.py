@@ -265,6 +265,7 @@ class ResultOverlay(QWidget):
         
         self.screen_text = ""
         self._drag_pos = None
+        self._setup_signal()
     
     def show_result(self, screen_text, auto_question="Explain what's on screen and help me understand it."):
         self.screen_text = screen_text
@@ -280,9 +281,17 @@ class ResultOverlay(QWidget):
         # Ask AI in background
         threading.Thread(target=self._get_response, args=(auto_question,), daemon=True).start()
     
+    update_signal = pyqtSignal(str)
+    
+    def _setup_signal(self):
+        self.update_signal.connect(self._update_text)
+    
+    def _update_text(self, text):
+        self.response_text.setText(text)
+    
     def _get_response(self, question):
         result = ask_ai(question, self.screen_text)
-        QTimer.singleShot(0, lambda: self.response_text.setText(result))
+        self.update_signal.emit(result)
     
     def ask_question(self):
         q = self.question_input.text().strip()
